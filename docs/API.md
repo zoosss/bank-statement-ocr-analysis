@@ -1,6 +1,6 @@
-# 拼图配征信OCR识别与征信分析 API 接口文档
+# 拼图配银行流水OCR识别与风控分析 API 接口文档
 
-> 全国征信OCR识别准确率领先 · 支持私有化本地部署
+> 银行流水分析覆盖4300+银行行业第一 · 十大风险分析维度 · 低至几毛钱一份 · 支持私有化本地部署
 >
 > 版本：v2.3 | 更新日期：2026-03-01
 >
@@ -37,7 +37,7 @@
 
 ### 2.3.1.1 文件上传接口
 
-上传征信报告、银行流水等信贷文件进行识别与解析。
+上传银行流水、征信报告等信贷文件进行识别与解析。
 
 - **接口地址**：`/enterpriseApi/fileUpload`
 - **请求方式**：`POST`
@@ -49,7 +49,7 @@
 |--------|:---:|------|------|
 | requestCode | 是 | String | 本次请求标识（建议使用UUID） |
 | fileName | 否 | String | 文件名称。**PDF文件必填**，以传入的文件名为准；图片不需要传入 |
-| analysisType | 是 | String | 文件证件类型。可选值：`详版征信` / `简版征信` / `企业征信` / `流水` / `其他` |
+| analysisType | 是 | String | 文件证件类型。可选值：`流水` / `详版征信` / `简版征信` / `企业征信` / `其他` |
 | fileType | 是 | String | 文件格式类型。可选值：`pdf` / `img` / `excel` |
 | passWord | 否 | String | PDF文件如果是加密的情况下，必须传入密码 |
 | filePackage | 是 | String | 文件包（文件URL地址）。PDF一次只能识别一份，不能传多份；图片可多张（但是一份），多张用逗号隔开 |
@@ -59,10 +59,10 @@
 
 | 文件类型 | 大小限制 | 格式要求 |
 |---------|---------|---------|
+| 流水 | ≤ 10M | PDF 或 Excel（xls/xlsx/csv），**不支持** png、jpg等图片格式 |
 | 详版征信 PDF | ≤ 100M | PDF格式 |
 | 简版征信 PDF | ≤ 15M | PDF格式 |
 | 企业征信 | ≤ 1M | PDF格式 |
-| 流水 | ≤ 10M | PDF 或 Excel（xls/xlsx/csv），**不支持** png、jpg等图片格式 |
 
 > **注意**：
 > - `fileType` 为 `img` 时，`filePackage` 传入图片类型URL，可传入多份，用逗号隔开
@@ -71,26 +71,27 @@
 
 #### 请求示例
 
-**PDF文件请求：**
+**银行流水PDF文件请求：**
 
 ```json
 {
   "requestCode": "21xzc41zxv4d4vvf6rvfd321vbdf654bdf65b1",
-  "analysisType": "简版征信",
-  "fileName": "xxxxxxx111.pdf",
+  "analysisType": "流水",
+  "fileName": "bank_statement.pdf",
   "fileType": "pdf",
-  "filePackage": "https://www.xxxxxx.com/profile/fileAndImg/xxxxxxx111.pdf"
+  "filePackage": "https://www.xxxxxx.com/profile/fileAndImg/bank_statement.pdf"
 }
 ```
 
-**图片请求（多张）：**
+**银行流水Excel文件请求：**
 
 ```json
 {
   "requestCode": "21xzc41zxv4d4vvf6rvfd321vbdf654bdf65b1",
-  "analysisType": "简版征信",
-  "fileType": "img",
-  "filePackage": "https://www.xxxxxx.com/profile/fileAndImg/1.png,https://www.xxxxxx.com/profile/fileAndImg/2.png"
+  "analysisType": "流水",
+  "fileName": "bank_statement.xlsx",
+  "fileType": "excel",
+  "filePackage": "https://www.xxxxxx.com/profile/fileAndImg/bank_statement.xlsx"
 }
 ```
 
@@ -99,9 +100,9 @@
 ```json
 {
   "requestCode": "4xc89z74x89c4xz98c489zx",
-  "analysisType": "详版征信/简版征信/企业征信/流水",
-  "fileType": "pdf/img",
-  "filePackage": "https://189.494.591.100/4155456456.png,https://189.494.591.100/4155456456.png"
+  "analysisType": "流水/详版征信/简版征信/企业征信",
+  "fileType": "pdf/img/excel",
+  "filePackage": "https://your-server.com/files/bank_statement.pdf"
 }
 ```
 
@@ -197,7 +198,7 @@
 | actualFileType | String | 实际文件类型。如果不为空，则说明客户上传的类型和选择的类型不符合 |
 | reportAddress | String | 报告URL地址（目前提供所有报告） |
 | pdfAddressUrl | String | PDF报告URL地址（目前提供所有报告） |
-| creditMessage | String | 流水和企业征信数据（取这个值） |
+| creditMessage | String | **银行流水和企业征信数据**（流水分析结果取这个值） |
 | creditMessage_new | String | 简版征信和详版征信数据（取这个值） |
 | analysisReport | String | AI分析内容（目前只支持简版征信） |
 
@@ -243,7 +244,7 @@
 ```json
 {
   "pageNum": "1",
-  "pageNum": "500",
+  "pageSize": "500",
   "requestCode": "UUID 32 位或时间戳",
   "resultId": "文件的结果Id UUID 32"
 }
@@ -266,19 +267,21 @@
 
 | 文件类型 | 最大大小 | 支持格式 |
 |---------|---------|---------|
+| 流水文件 | 10M | PDF / Excel（xls/xlsx/csv） |
 | 详版征信 PDF | 100M | PDF |
 | 简版征信 PDF | 15M | PDF |
 | 企业征信 | 1M | PDF |
-| 流水文件 | 10M | PDF / Excel（xls/xlsx/csv） |
 | 图片文件 | - | PNG / JPG / TIFF 等 |
 
 ---
 
 ## 接入支持
 
-除 SaaS API 接入外，拼图配还支持 **私有化本地部署** 方案，所有征信OCR识别和征信分析处理在客户内网完成，数据不出内网，满足银行级安全合规要求。
+拼图配银行流水分析采用按量计费模式，**单份流水分析成本低至几毛钱**，大批量使用更优惠。
 
-如需获取 API Token、私有化部署方案或技术支持，请联系我们：
+除 SaaS API 接入外，拼图配还支持 **私有化本地部署** 方案，所有银行流水OCR识别和流水风控分析处理在客户内网完成，数据不出内网，等保三级认证，TLS 1.3加密传输，满足银行级安全合规要求。
+
+如需获取 API Token、了解价格方案、私有化部署方案或技术支持，请联系我们：
 
 - 📞 **产品咨询**：188 9871 0887
 - 🌐 **官网**：[www.ipipei.com](https://www.ipipei.com)

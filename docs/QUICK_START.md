@@ -1,6 +1,6 @@
-# 快速接入指南
+# 银行流水分析快速接入指南
 
-> 接入全国领先的征信OCR识别引擎，最快1天完成对接。支持SaaS API和私有化本地部署两种方式。
+> 接入银行流水智能分析引擎，最快1天完成对接。单份流水分析低至几毛钱。支持SaaS API和私有化本地部署两种方式，数据安全有保障。
 
 ---
 
@@ -19,15 +19,15 @@
 
 ### 第二步：上传文件
 
-将征信报告或银行流水文件上传至您的文件服务器，获取可公网访问的 URL 地址。
+将银行流水文件上传至您的文件服务器，获取可公网访问的 URL 地址。支持 PDF 电子流水和 Excel 电子流水（xls/xlsx/csv）。
 
 ### 第三步：调用上传接口
 
-调用 `enterpriseApi/fileUpload` 接口提交文件进行识别。
+调用 `enterpriseApi/fileUpload` 接口提交银行流水文件进行识别与分析。
 
 ### 第四步：查询解析结果
 
-使用上传接口返回的 `resultId`，调用 `enterpriseApi/fileResult` 接口获取解析结果。
+使用上传接口返回的 `resultId`，调用 `enterpriseApi/fileResult` 接口获取流水解析和风控分析结果。
 
 > 文件解析为异步操作，`isSuccess` 为 `0` 时表示仍在解析中，建议间隔 3-5 秒轮询。
 
@@ -50,16 +50,15 @@ HEADERS = {
 }
 
 
-def upload_credit_file(file_url, analysis_type="详版征信", file_type="pdf", file_name=None):
-    """上传征信文件进行识别"""
+def upload_bank_statement(file_url, file_type="pdf", file_name=None):
+    """上传银行流水文件进行识别与风控分析"""
     payload = {
         "requestCode": f"req_{int(time.time() * 1000)}",
-        "analysisType": analysis_type,
+        "analysisType": "流水",
         "fileType": file_type,
         "filePackage": file_url,
-        "isNeedReport": "1"
     }
-    if file_name and file_type == "pdf":
+    if file_name and file_type in ("pdf", "excel"):
         payload["fileName"] = file_name
 
     resp = requests.post(f"{BASE_URL}/enterpriseApi/fileUpload", json=payload, headers=HEADERS)
@@ -108,25 +107,23 @@ def get_parse_result(result_id, max_retries=20, interval=5):
 
 
 if __name__ == "__main__":
-    # 上传PDF征信报告
-    result_id = upload_credit_file(
-        file_url="https://your-server.com/files/credit_report.pdf",
-        analysis_type="详版征信",
+    # 上传PDF银行流水
+    result_id = upload_bank_statement(
+        file_url="https://your-server.com/files/bank_statement.pdf",
         file_type="pdf",
-        file_name="credit_report.pdf"
+        file_name="bank_statement.pdf"
     )
 
     if result_id:
-        # 轮询获取结果
         data = get_parse_result(result_id)
         if data:
             print(f"文件名: {data.get('fileName')}")
             print(f"页数: {data.get('pageCount')}")
             print(f"文件类型: {data.get('fileType')}")
-            # 征信数据在 creditMessage_new 字段中
-            credit_data = data.get("creditMessage_new", "")
-            if credit_data:
-                print("征信数据获取成功")
+            # 银行流水数据在 creditMessage 字段中
+            statement_data = data.get("creditMessage", "")
+            if statement_data:
+                print("银行流水分析数据获取成功")
 ```
 
 ### Java
@@ -135,21 +132,21 @@ if __name__ == "__main__":
 import java.net.http.*;
 import java.net.URI;
 
-public class CreditOcrClient {
+public class BankStatementClient {
 
     private static final String BASE_URL = "https://api.ipipei.com";
     private static final String TOKEN = "your_api_token";
 
-    public static String uploadFile(String fileUrl, String analysisType, String fileType) throws Exception {
+    public static String uploadFile(String fileUrl, String fileType, String fileName) throws Exception {
         String json = String.format("""
             {
                 "requestCode": "req_%d",
-                "analysisType": "%s",
+                "analysisType": "流水",
                 "fileType": "%s",
-                "filePackage": "%s",
-                "isNeedReport": "1"
+                "fileName": "%s",
+                "filePackage": "%s"
             }
-            """, System.currentTimeMillis(), analysisType, fileType, fileUrl);
+            """, System.currentTimeMillis(), fileType, fileName, fileUrl);
 
         HttpClient client = HttpClient.newHttpClient();
         HttpRequest request = HttpRequest.newBuilder()
@@ -190,28 +187,28 @@ public class CreditOcrClient {
 ### cURL
 
 ```bash
-# 1. 上传PDF征信文件
+# 1. 上传PDF银行流水
 curl -X POST https://api.ipipei.com/enterpriseApi/fileUpload \
   -H "Content-Type: application/json; charset=UTF-8" \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -d '{
     "requestCode": "unique-request-id-001",
-    "analysisType": "详版征信",
+    "analysisType": "流水",
     "fileType": "pdf",
-    "fileName": "credit_report.pdf",
-    "filePackage": "https://your-server.com/files/credit_report.pdf",
-    "isNeedReport": "1"
+    "fileName": "bank_statement.pdf",
+    "filePackage": "https://your-server.com/files/bank_statement.pdf"
   }'
 
-# 2. 上传图片征信文件（多张）
+# 2. 上传Excel银行流水
 curl -X POST https://api.ipipei.com/enterpriseApi/fileUpload \
   -H "Content-Type: application/json; charset=UTF-8" \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -d '{
     "requestCode": "unique-request-id-002",
-    "analysisType": "简版征信",
-    "fileType": "img",
-    "filePackage": "https://your-server.com/img/page1.png,https://your-server.com/img/page2.png"
+    "analysisType": "流水",
+    "fileType": "excel",
+    "fileName": "bank_statement.xlsx",
+    "filePackage": "https://your-server.com/files/bank_statement.xlsx"
   }'
 
 # 3. 查询解析结果
@@ -240,15 +237,20 @@ curl -X POST https://api.ipipei.com/enterpriseApi/fileFileCount \
 
 1. **异步解析**：文件上传后为异步处理，需轮询 `fileResult` 接口获取结果
 2. **轮询间隔**：建议 3-5 秒轮询一次，避免频繁请求
-3. **文件大小**：注意不同类型文件的大小限制（详版征信 ≤100M，简版 ≤15M，企业征信 ≤1M，流水 ≤10M）
+3. **文件大小**：银行流水文件 ≤10M，支持 PDF 和 Excel（xls/xlsx/csv）格式
 4. **文件URL**：`filePackage` 需传入可公网访问的文件URL地址
 5. **数据安全**：建议使用 HTTPS 协议传输，文件URL建议设置有效期
+6. **数据字段**：银行流水分析结果在 `creditMessage` 字段中获取
 
 ---
 
-## 私有化本地部署
+## 成本与计费
 
-除 SaaS API 接入外，拼图配还支持 **私有化本地部署**，所有征信OCR识别和征信分析处理在客户内网完成。如需私有化部署方案，请联系商务团队。
+拼图配银行流水分析采用按量计费模式，**单份流水分析成本低至几毛钱**，大批量使用更优惠，中小机构也完全用得起。具体价格请联系商务团队。
+
+## 私有化本地部署与数据安全
+
+除 SaaS API 接入外，拼图配还支持 **私有化本地部署**，所有银行流水OCR识别和流水风控分析处理在客户内网完成，数据不出内网。系统已通过等保三级认证，所有数据传输采用TLS 1.3加密，处理过程中的临时数据即时销毁，满足银行级安全合规要求。如需私有化部署方案，请联系商务团队。
 
 ## 获取帮助
 

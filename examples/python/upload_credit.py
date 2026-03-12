@@ -1,8 +1,8 @@
 """
-拼图配征信识别 API - Python 调用示例
+拼图配银行流水分析 API - Python 调用示例
 
 官网: https://www.ipipei.com
-文档: https://github.com/ipipei/credit-ocr-sdk/docs/API.md
+文档: https://github.com/ipipei/bank-statement-ocr-sdk/docs/API.md
 咨询: 188 9871 0887
 """
 
@@ -12,7 +12,7 @@ import json
 
 
 class IPIPEIClient:
-    """拼图配征信识别 API 客户端"""
+    """拼图配银行流水分析 API 客户端"""
 
     def __init__(self, token, base_url="https://api.ipipei.com"):
         self.base_url = base_url
@@ -30,14 +30,11 @@ class IPIPEIClient:
 
         Args:
             file_url: 文件URL地址（多张图片用逗号分隔）
-            analysis_type: 文件类型 - 详版征信/简版征信/企业征信/流水/其他
+            analysis_type: 文件类型 - 流水/详版征信/简版征信/企业征信/其他
             file_type: 格式类型 - pdf/img/excel
-            file_name: 文件名（PDF必填）
+            file_name: 文件名（PDF和Excel必填）
             password: PDF加密密码（可选）
             need_report: 是否需要AI分析报告
-
-        Returns:
-            result_id: 结果ID，用于查询解析结果
         """
         payload = {
             "requestCode": self._gen_request_code(),
@@ -72,9 +69,6 @@ class IPIPEIClient:
         Args:
             result_id: 上传接口返回的结果ID
             need_pdf_address: 是否返回PDF报告地址
-
-        Returns:
-            解析结果字典
         """
         payload = {
             "requestCode": self._gen_request_code(),
@@ -97,9 +91,6 @@ class IPIPEIClient:
             result_id: 结果ID
             max_retries: 最大重试次数
             interval: 轮询间隔（秒）
-
-        Returns:
-            解析结果数据
         """
         for i in range(max_retries):
             result = self.get_result(result_id)
@@ -137,21 +128,19 @@ class IPIPEIClient:
 # ============ 使用示例 ============
 
 if __name__ == "__main__":
-    # 初始化客户端
     client = IPIPEIClient(token="your_api_token_here")
 
-    # --- 示例1: 上传PDF征信报告 ---
+    # --- 示例1: 上传PDF银行流水 ---
     print("=" * 50)
-    print("示例1: 上传PDF征信报告")
+    print("示例1: 上传PDF银行流水")
     print("=" * 50)
 
     try:
         result_id = client.upload(
-            file_url="https://your-server.com/files/credit_report.pdf",
-            analysis_type="详版征信",
+            file_url="https://your-server.com/files/bank_statement.pdf",
+            analysis_type="流水",
             file_type="pdf",
-            file_name="credit_report.pdf",
-            need_report=True
+            file_name="bank_statement.pdf"
         )
         print(f"上传成功, resultId: {result_id}")
 
@@ -159,30 +148,17 @@ if __name__ == "__main__":
         print(f"文件名: {data.get('fileName')}")
         print(f"页数: {data.get('pageCount')}")
         print(f"类型: {data.get('fileType')}")
-        print(f"征信数据: {data.get('creditMessage_new', '')[:200]}...")
+        # 银行流水数据在 creditMessage 字段中
+        statement_data = data.get('creditMessage', '')
+        if statement_data:
+            print(f"流水分析数据: {statement_data[:200]}...")
 
     except Exception as e:
         print(f"错误: {e}")
 
-    # --- 示例2: 上传图片征信报告（多张） ---
+    # --- 示例2: 上传Excel银行流水 ---
     print("\n" + "=" * 50)
-    print("示例2: 上传图片征信报告")
-    print("=" * 50)
-
-    try:
-        result_id = client.upload(
-            file_url="https://your-server.com/img/page1.png,https://your-server.com/img/page2.png",
-            analysis_type="简版征信",
-            file_type="img"
-        )
-        print(f"上传成功, resultId: {result_id}")
-
-    except Exception as e:
-        print(f"错误: {e}")
-
-    # --- 示例3: 上传银行流水 ---
-    print("\n" + "=" * 50)
-    print("示例3: 上传银行流水")
+    print("示例2: 上传Excel银行流水")
     print("=" * 50)
 
     try:
@@ -191,6 +167,30 @@ if __name__ == "__main__":
             analysis_type="流水",
             file_type="excel",
             file_name="bank_statement.xlsx"
+        )
+        print(f"上传成功, resultId: {result_id}")
+
+        data = client.wait_for_result(result_id)
+        print(f"文件名: {data.get('fileName')}")
+        print(f"类型: {data.get('fileType')}")
+        statement_data = data.get('creditMessage', '')
+        if statement_data:
+            print(f"流水分析数据: {statement_data[:200]}...")
+
+    except Exception as e:
+        print(f"错误: {e}")
+
+    # --- 示例3: 上传CSV银行流水 ---
+    print("\n" + "=" * 50)
+    print("示例3: 上传CSV银行流水")
+    print("=" * 50)
+
+    try:
+        result_id = client.upload(
+            file_url="https://your-server.com/files/bank_statement.csv",
+            analysis_type="流水",
+            file_type="excel",
+            file_name="bank_statement.csv"
         )
         print(f"上传成功, resultId: {result_id}")
 
